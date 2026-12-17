@@ -1,33 +1,75 @@
 # myUIU
 
-An unofficial Android app for United International University (UIU) students.
-It puts the university portals and study tools in one place.
+An unofficial app for United International University (UIU) students, for **Android** and
+**Windows**. It puts UCAM, UCAM Cloud and ELMS in one place, signs you in automatically,
+keeps your course files organised, and includes study tools.
 
 > Not affiliated with UIU. Always confirm official results on UCAM.
 
+## Download
+
+Get the latest version from [Releases](https://github.com/Jannatul-Naim/myUIU/releases):
+
+| Platform | File | Requires |
+|---|---|---|
+| Android | `myUIU-<version>.apk` | Android 8.0 or newer |
+| Windows | `myUIU-<version>.exe` (installer) or `.msi` | Windows 10 or 11, 64-bit |
+
+**Android:** open the APK. If asked, allow your browser or file manager to *Install unknown apps*.
+Updates install over the old version and keep your saved logins.
+
+**Windows:** run the installer. It installs for your user only (no administrator needed).
+The first time you open a portal, myUIU downloads its built-in browser once (about 100 MB).
+
 ## Features
 
-**Portals (built-in browser)**
-- **UCAM**: results, grades, registration, accounts (`ucam.uiu.ac.bd`)
-- **UCAM Cloud**: section selection and student services (`ucamcloud.uiu.ac.bd`)
-- **ELMS**: courses, lecture files, assignments (`elms.uiu.ac.bd`)
-- **UIU website**: notices and the academic calendar
-- Stays signed in between launches (cookies are kept)
-- Downloads lecture slides and PDFs to your phone's Downloads folder
-- Lets you upload files for ELMS assignment submissions
-- Opens links to other sites in your normal browser
+### Portals with automatic sign-in
+- **UCAM**, **UCAM Cloud** and **ELMS** open inside the app.
+- With a saved login, tapping a portal shows a *Signing in…* screen while the app fills in
+  and submits your login, then lands you on the portal's home page.
+- If the saved password is wrong, the login page is shown with a message. The app never
+  retries in a loop.
+- **Section Selection** opens UCAM Cloud's section selection page directly, signing in first if needed.
+  UCAM Cloud uses your UCAM login, so you only save it once.
+- Links to other sites open in your normal browser. Files you download from a portal are saved to
+  `Downloads/myUIU`.
 
-**Saved passwords**
-- After you sign in, the app asks *"Save login for UCAM?"*. You can also add or edit logins in **Settings**.
-- Saved logins are filled in for you the next time you open that portal. You can turn on **Sign in automatically** to also press the login button.
-- Passwords are encrypted with AES-256-GCM using a key in the Android Keystore. They stay on the phone and are excluded from backups and device transfers.
-- A login is only filled in on its own portal's site. The capture channel is limited to that portal's origin, using `WebViewCompat.addWebMessageListener`, so other sites and embedded frames can't read or send passwords.
-- Forms with more than one password field, such as "change password", are ignored.
+### ELMS files
+- Press **Scan** to read your current trimester's courses through ELMS's official mobile web
+  service (the same one the Moodle app uses). The app never scans on its own.
+- It lists every file, folder, Google Drive link, Google Doc, Slides and Sheet. Sources include course
+  topics, pages, announcements and assignments.
+- Anything added since your last scan is marked **NEW**. Files changed by a teacher are marked
+  **UPDATED**.
+- Tap to download. Files are saved as `Downloads/myUIU/<Course>/<folder>/<file>`.
+  **Download all** saves a whole course.
+- Optional: **auto-download new files** after each scan (Android can limit this to Wi-Fi).
+- **Public Google Drive** files are downloaded. Google Docs, Slides and Sheets are saved as PDF or
+  Excel files. Public Drive folders are opened, so new files inside them are found too.
+  **Private** Drive items are opened in your browser.
 
-**Tools**
-- **CGPA Calculator**: enter credits done and your current CGPA, then add this trimester's courses. It shows your trimester GPA and new CGPA. Retakes replace the old grade without counting the credits twice. Your inputs are saved between launches.
-- **Target CGPA**: the GPA you need this trimester to reach a goal CGPA.
-- **Marks to Grade**: the UIU grading scale, plus a converter from marks out of 100 to a letter grade.
+### Tools
+- **CGPA Calculator**: your trimester GPA and new CGPA. Retakes replace the old grade without
+  counting the credits twice.
+- **Target CGPA**: the GPA you need this trimester to reach a goal.
+- **Marks to Grade**: the UIU grading scale and a marks-to-grade converter.
+
+### For testers
+- **Save page for debugging** (portal menu) saves the current page to `Downloads/myUIU/debug`.
+  This helps support pages the app doesn't understand yet. Typed values are removed, and so are
+  passwords, tokens and cookies in the saved network log. Check the file before sharing it.
+
+## Privacy and security
+
+- Logins are stored **only on your device**, encrypted:
+  - **Android:** AES-256-GCM with a key in the Android Keystore. Logins are excluded from backups.
+  - **Windows:** Windows Data Protection (DPAPI). The key is tied to your Windows account.
+- A login is only ever filled in on **its own portal's HTTPS pages**. Only those pages' main frame
+  can send data back to the app. Other sites and embedded frames can't reach it.
+- The app talks only to UIU's servers, Google Drive (for files your teachers linked) and, on
+  Windows, JetBrains (to download the built-in browser once). There is no myUIU server, no
+  analytics and no tracking.
+- **Settings → Sign out of all portals** clears the portals' cookies and site data.
 
 ## UIU grading scale used
 
@@ -45,50 +87,37 @@ It puts the university portals and study tools in one place.
 | D | 55–57 | 1.00 |
 | F | < 55 | 0.00 |
 
-To change the scale, edit `core/src/main/kotlin/com/myuiu/core/GradeScale.kt`.
+The scale lives in `shared/src/commonMain/kotlin/com/myuiu/domain/grades/GradeScale.kt`.
 
-## Project layout
+## Building from source
 
-```
-core/   Plain Kotlin: grade scale and CGPA math, with unit tests
-app/    Android app (Kotlin + Jetpack Compose + Material 3)
-  data/          Portal list, encrypted CredentialStore, AppSettings
-  ui/home/       Home screen
-  ui/portal/     WebView portal screen + login fill/capture script
-  ui/tools/      CGPA, Target CGPA, Marks to Grade
-  ui/settings/   Saved logins, auto sign-in, sign out
-```
-
-## Install on your phone
-
-1. Copy `myUIU-1.0.0.apk` (or `app/build/outputs/apk/release/app-release.apk`) to your phone.
-2. Open it. If Android asks, allow your file manager or browser to **Install unknown apps**.
-3. Tap **Install**. Requires Android 8.0 or newer.
-
-The APK is signed with a development key. If a later build is signed with a different
-key, uninstall the old app first; saved logins will need to be re-entered.
-
-## Build
-
-You need Android Studio (Ladybug or newer), or JDK 17+ with the Android SDK (platform 35).
-
-1. Open the folder in Android Studio and let Gradle sync.
-2. Run the `app` configuration on a phone or emulator (Android 8.0+).
-
-From the command line:
+You need JDK 17 or newer. For Android you also need the Android SDK (platform 35).
+Android Studio sets both up for you.
 
 ```bash
-./gradlew :core:test
+./gradlew :shared:desktopTest
 ```
 
 ```bash
-./gradlew :app:assembleRelease
+./gradlew :androidApp:assembleRelease
 ```
-
-The APK is written to `app/build/outputs/apk/release/app-release.apk`.
-
-UI smoke tests (Robolectric) live in `app/src/test`:
 
 ```bash
-./gradlew :app:testDebugUnitTest
+./gradlew :desktopApp:run
 ```
+
+```bash
+./gradlew :desktopApp:packageExe
+```
+
+The Windows installer can only be built on Windows. GitHub Actions builds it for every release.
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the code is organised and
+[docs/RELEASING.md](docs/RELEASING.md) for how to publish a release.
+
+## Roadmap
+
+1. ~~Android + Windows, automatic sign-in, ELMS files~~ (1.1)
+2. Section planner: pre-advised courses and open sections from UCAM Cloud during section selection
+3. Faculty reviews by UIU students (sign in with a UIU email)
+4. AI study help
+5. iOS, macOS and Linux
