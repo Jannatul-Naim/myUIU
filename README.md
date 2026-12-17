@@ -111,8 +111,9 @@ Android Studio sets both up for you.
 ```
 
 The Windows installer can only be built on Windows. GitHub Actions builds it for every release.
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the code is organised and
-[docs/RELEASING.md](docs/RELEASING.md) for how to publish a release.
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the code is organised,
+[docs/RELEASING.md](docs/RELEASING.md) for how to publish a release, and
+[CHANGELOG.md](CHANGELOG.md) for what changed in each version.
 
 ## Roadmap
 

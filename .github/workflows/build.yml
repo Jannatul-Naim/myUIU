@@ -52,6 +52,7 @@ jobs:
       # The release key lives in repository secrets (see docs/RELEASING.md).
       # Without them the APK is signed with a throwaway debug key.
       - name: Restore signing key
+        id: key
         env:
           KEYSTORE_BASE64: ${{ secrets.MYUIU_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.MYUIU_STORE_PASSWORD }}
@@ -65,13 +66,24 @@ jobs:
             echo "keyAlias=myuiu"
             echo "keyPassword=$KEY_PASSWORD"
           } > keystore.properties
+          echo "signed=true" >> "$GITHUB_OUTPUT"
       - name: Build release APK
         run: ./gradlew :androidApp:assembleRelease --stacktrace
+      # An APK signed with the throwaway key is named *-test-key.apk so it is never
+      # attached to a release: it can't update an installed myUIU.
       - name: Rename APK
+        env:
+          SIGNED: ${{ steps.key.outputs.signed }}
         run: |
           version=$(grep '^appVersionName' gradle/libs.versions.toml | cut -d '"' -f2)
           mkdir -p dist
-          cp androidApp/build/outputs/apk/release/androidApp-release.apk "dist/myUIU-$version.apk"
+          if [ "$SIGNED" = "true" ]; then
+            name="myUIU-$version.apk"
+          else
+            name="myUIU-$version-test-key.apk"
+            echo "::warning::The signing secrets aren't set, so this APK is signed with a throwaway key. See docs/RELEASING.md."
+          fi
+          cp androidApp/build/outputs/apk/release/androidApp-release.apk "dist/$name"
       - uses: actions/upload-artifact@v4
         with:
           name: android-apk
@@ -120,4 +132,12 @@ jobs:
           TAG: ${{ github.event.release.tag_name }}
         run: |
           ls -la artifacts
-          gh release upload "$TAG" artifacts/* --clobber --repo "$GITHUB_REPOSITORY"
+          files=()
+          for f in artifacts/*; do
+            case "$f" in
+              *-test-key.apk)
+                echo "::warning::Not attaching $(basename "$f"): it isn't signed with the release key. Attach the release-signed APK yourself, or add the signing secrets (docs/RELEASING.md)." ;;
+              *) files+=("$f") ;;
+            esac
+          done
+          gh release upload "$TAG" "${files[@]}" --clobber --repo "$GITHUB_REPOSITORY"

@@ -20,18 +20,33 @@ Store the key in the repository's secrets once:
    - `MYUIU_KEY_PASSWORD`: `keyPassword` from `keystore.properties`
 
 Without these secrets the workflow still builds, but signs with a throwaway key. That APK can't
-update an installed myUIU.
+update an installed myUIU, so it is named `myUIU-<version>-test-key.apk` and is never attached to
+a release. Attach a release-signed APK yourself instead (see below).
 
 Never commit `myuiu-release.jks` or `keystore.properties` (both are in `.gitignore`).
 Keep a backup of both. If they're lost, users must uninstall and reinstall to update.
 
 ## Making a release
 
-1. Bump `appVersionName` and `appVersionCode` in `gradle/libs.versions.toml` and push to `main`.
-2. Wait for the **Build** workflow on `main` to pass.
-3. On GitHub: **Releases → Draft a new release**. Create tag `v<version>` (e.g. `v1.1.0`) on `main`.
-   Write the notes and **Publish**.
-4. The workflow builds and attaches the APK, EXE and MSI in about 15 minutes.
+1. Bump `appVersionName` and `appVersionCode` in `gradle/libs.versions.toml`.
+2. Add the version to the top of [CHANGELOG.md](../CHANGELOG.md), then push to `main`.
+3. Wait for the **Build** workflow on `main` to pass.
+4. On GitHub: **Releases → Draft a new release**. Create tag `v<version>` (e.g. `v1.1.0`) on `main`.
+   Use the version's section of `CHANGELOG.md` as the notes, and **Publish**.
+5. The workflow builds and attaches the EXE and MSI in about 15 minutes, and the APK too if the
+   signing secrets are set.
+
+### If the signing secrets aren't set
+
+Build the APK on a computer that has `myuiu-release.jks` and `keystore.properties` in the project
+folder, then drag it into the release's files:
+
+```bash
+./gradlew :androidApp:assembleRelease
+```
+
+The APK is `androidApp/build/outputs/apk/release/androidApp-release.apk`. Rename it to
+`myUIU-<version>.apk` before attaching it. The workflow won't replace it.
 
 ## Windows installer notes
 
