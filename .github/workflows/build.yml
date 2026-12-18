@@ -1,6 +1,8 @@
 # Builds and tests myUIU on every push and pull request.
 # When a GitHub release is published, the Android APK and the Windows installers
 # are built and attached to that release automatically.
+# To (re)attach the files to an existing release, run this workflow by hand
+# with the release's tag (Actions -> Build -> Run workflow).
 name: Build
 
 on:
@@ -10,13 +12,18 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Attach the built files to this existing release (for example v1.1.0). Leave empty to only build."
+        required: false
+        default: ""
 
 permissions:
   contents: read
 
 concurrency:
-  group: build-${{ github.ref }}
-  cancel-in-progress: true
+  group: build-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' || github.event_name == 'pull_request' }}
 
 jobs:
   test:
@@ -24,6 +31,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.release_tag }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -44,6 +53,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.release_tag }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -98,6 +109,8 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.release_tag }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -116,7 +129,7 @@ jobs:
 
   attach-to-release:
     name: Attach files to the release
-    if: github.event_name == 'release'
+    if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')
     needs: [android, windows]
     runs-on: ubuntu-latest
     permissions:
@@ -129,15 +142,17 @@ jobs:
       - name: Upload to release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.release.tag_name }}
+          TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
+        # Artifacts keep their folders (the installers arrive in exe/ and msi/),
+        # so collect the files themselves.
         run: |
-          ls -la artifacts
           files=()
-          for f in artifacts/*; do
+          while IFS= read -r -d '' f; do
             case "$f" in
               *-test-key.apk)
                 echo "::warning::Not attaching $(basename "$f"): it isn't signed with the release key. Attach the release-signed APK yourself, or add the signing secrets (docs/RELEASING.md)." ;;
               *) files+=("$f") ;;
             esac
-          done
+          done < <(find artifacts -type f -print0 | sort -z)
+          printf 'Attaching to %s:\n' "$TAG"; printf '  %s\n' "${files[@]}"
           gh release upload "$TAG" "${files[@]}" --clobber --repo "$GITHUB_REPOSITORY"

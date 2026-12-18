@@ -36,6 +36,14 @@ Keep a backup of both. If they're lost, users must uninstall and reinstall to up
 5. The workflow builds and attaches the EXE and MSI in about 15 minutes, and the APK too if the
    signing secrets are set.
 
+### If the files didn't attach
+
+Attach them to the existing release without making a new one:
+
+1. On GitHub: **Actions → Build → Run workflow** (on `main`).
+2. In **Attach the built files to this existing release**, type the tag, for example `v1.1.0`.
+3. Click **Run workflow**. It builds the tag's code and attaches the files in about 15 minutes.
+
 ### If the signing secrets aren't set
 
 Build the APK on a computer that has `myuiu-release.jks` and `keystore.properties` in the project
